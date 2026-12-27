@@ -9,9 +9,9 @@ private final class HotKeyRecorderButton: NSButton {
     var hotKey: HotKeyConfig {
         didSet { updateLabel() }
     }
-    var onWillBeginRecording: ((HotKeyRecorderButton) -> Void)?
-    var onDidEndRecording: ((HotKeyRecorderButton) -> Void)?
-    var onHotKeyRecorded: ((HotKeyConfig) -> Void)?
+    var onWillBeginRecording: (@MainActor (HotKeyRecorderButton) -> Void)?
+    var onDidEndRecording: (@MainActor (HotKeyRecorderButton) -> Void)?
+    var onHotKeyRecorded: (@MainActor (HotKeyConfig) -> Void)?
 
     private(set) var isRecording: Bool = false {
         didSet { updateLabel() }
@@ -279,7 +279,7 @@ final class PreferencesWindowController: NSWindowController, NSWindowDelegate {
         // Section 1: Global Hotkeys
         rootStack.addArrangedSubview(makeSectionHeader("全局快捷键（无需辅助功能权限）"))
 
-        let wireRecorder: (HotKeyRecorderButton, @escaping (HotKeyConfig) -> Void) -> Void = { [weak self] btn, commit in
+        func wireRecorder(_ btn: HotKeyRecorderButton, commit: @escaping @MainActor (HotKeyConfig) -> Void) {
             btn.onWillBeginRecording = { [weak self] active in
                 guard let self else { return }
                 if active === self.captureRecorder {

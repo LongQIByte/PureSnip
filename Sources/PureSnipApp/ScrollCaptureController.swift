@@ -811,28 +811,24 @@ final class ScrollCaptureController {
         previewView?.setStatus(text: "正在重置并重新捕获首帧...", color: HUDStyle.slateBlue, symbolName: "arrow.counterclockwise")
 
         activeWorker.reset { [weak self, weak activeWorker, weak capturer] in
-            Task { [weak self, weak activeWorker, weak capturer] in
+            Task { @MainActor [weak self, weak activeWorker, weak capturer] in
                 guard let frame = await capturer?.captureSingleFreshFrame() else {
-                    await MainActor.run {
-                        guard let self, self.isActive, self.activeSessionID == sid else { return }
-                        self.previewView?.setStatus(text: "重置首帧捕获失败，请检查画面权限", color: HUDStyle.danger, symbolName: "exclamationmark.triangle")
-                    }
+                    guard let self, self.isActive, self.activeSessionID == sid else { return }
+                    self.previewView?.setStatus(text: "重置首帧捕获失败，请检查画面权限", color: HUDStyle.danger, symbolName: "exclamationmark.triangle")
                     return
                 }
-                await MainActor.run {
-                    guard let self, self.isActive, self.activeSessionID == sid else { return }
-                    let revBox = self.revisionBox
-                    activeWorker?.submitFrame(
-                        frame,
-                        editRevisionProvider: { revBox.current },
-                        onOutcome: { [weak self] report in
-                            Task { @MainActor [weak self] in self?.handleStitchOutcome(report) }
-                        },
-                        onPreviewTiles: { [weak self] tiles in
-                            Task { @MainActor [weak self] in self?.handlePreviewTiles(tiles) }
-                        }
-                    )
-                }
+                guard let self, self.isActive, self.activeSessionID == sid else { return }
+                let revBox = self.revisionBox
+                activeWorker?.submitFrame(
+                    frame,
+                    editRevisionProvider: { revBox.current },
+                    onOutcome: { [weak self] report in
+                        Task { @MainActor [weak self] in self?.handleStitchOutcome(report) }
+                    },
+                    onPreviewTiles: { [weak self] tiles in
+                        Task { @MainActor [weak self] in self?.handlePreviewTiles(tiles) }
+                    }
+                )
             }
         }
     }
