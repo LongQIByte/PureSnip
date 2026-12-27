@@ -1,0 +1,47 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Environment diagnostics
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          swift --version
+
+      - name: Build release with strict Swift 6 concurrency
+        run: swift build -c release --scratch-path .build/ci-release -Xswiftc -strict-concurrency=complete
+
+      - name: Run Swift Testing suites (Release & Debug)
+        run: |
+          swift test -c release --scratch-path .build/ci-test-release
+          swift test --scratch-path .build/ci-test-debug
+
+      - name: Build and verify app bundle (< 3 MB budget, build-only)
+        run: |
+          set -euo pipefail
+          ./scripts/build_app.sh
+          app="dist/PureSnip.app"
+          plutil -lint "${app}/Contents/Info.plist"
+          codesign --verify --deep --strict "${app}"
+          bytes="$(find "${app}" -type f -exec stat -f '%z' {} + | awk '{s+=$1} END{print s+0}')"
+          echo "Uncompressed app regular-file bytes: ${bytes}"
+          test "${bytes}" -gt 0 && test "${bytes}" -lt 3000000
+
+      - name: Run offscreen production visual snapshot & layout audit
+        run: ./scripts/visual_snapshots.sh "${RUNNER_TEMP}/puresnip-visual-audit"

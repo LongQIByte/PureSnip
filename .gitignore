@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+.swiftpm/
+build/
+dist/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+*.p12
+*.cer
+*.mobileprovision
+*.env
+.env*
+*.zip
+*.dmg
+*.sha256
+visual-snapshots/
